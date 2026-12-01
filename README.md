@@ -44,6 +44,38 @@ docker compose down
 docker compose down -v
 ```
 
+### Si le téléchargement des images échoue
+
+La construction télécharge d'abord les images de base `postgres:16-alpine` et
+`python:3.12-slim` depuis Docker Hub. Une erreur `failed to resolve source
+metadata ... lookup ... i/o timeout` vient du DNS de la machine, pas du projet.
+Une image de base déjà présente sur la machine n'est pas retéléchargée : il
+suffit de la télécharger avant, puis de relancer la construction.
+
+```bash
+docker pull postgres:16-alpine
+```
+
+```bash
+docker pull python:3.12-slim
+```
+
+Si le serveur de téléchargement de Docker Hub reste injoignable, les mêmes
+images se récupèrent sur le miroir tenu par Google, puis reçoivent le nom
+attendu par les Dockerfile :
+
+```bash
+docker pull mirror.gcr.io/library/postgres:16-alpine && docker tag mirror.gcr.io/library/postgres:16-alpine postgres:16-alpine
+```
+
+```bash
+docker pull mirror.gcr.io/library/python:3.12-slim && docker tag mirror.gcr.io/library/python:3.12-slim python:3.12-slim
+```
+
+La construction installe ensuite les dépendances Python : la machine doit
+aussi joindre `pypi.org` et `files.pythonhosted.org`. Le mode HTTPS utilise en
+plus l'image `caddy:2-alpine`.
+
 ## Trois façons de lancer l'application
 
 | Mode | Commande | Ce qui change |
