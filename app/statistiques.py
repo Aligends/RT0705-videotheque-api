@@ -33,7 +33,7 @@ def statistiques():
         "FROM films WHERE annee IS NOT NULL GROUP BY 1 ORDER BY 1"
     ).fetchall()
     stats["mieux_notes"] = db.execute(
-        "SELECT f.id, f.titre, round(avg(a.note), 1)::float AS note_moyenne, "
+        "SELECT f.id, f.titre, f.annee, f.affiche_url, round(avg(a.note), 1)::float AS note_moyenne, "
         "       count(a.note) AS nb_notes "
         "FROM films f JOIN avis a ON a.film_id = f.id WHERE a.note IS NOT NULL "
         "GROUP BY f.id ORDER BY avg(a.note) DESC, count(a.note) DESC, lower(f.titre) LIMIT 5"

@@ -92,7 +92,9 @@ def test_statistiques(client, membre, autre):
                             {"genre": "Horreur", "nb_films": 1}],
         "films_par_decennie": [{"decennie": 1970, "nb_films": 1},
                                {"decennie": 2010, "nb_films": 1}],
-        "mieux_notes": [{"id": 2, "titre": "Inception", "note_moyenne": 9.0, "nb_notes": 1},
-                        {"id": 1, "titre": "Alien", "note_moyenne": 7.5, "nb_notes": 2}],
+        "mieux_notes": [{"id": 2, "titre": "Inception", "annee": 2010, "affiche_url": None,
+                         "note_moyenne": 9.0, "nb_notes": 1},
+                        {"id": 1, "titre": "Alien", "annee": 1979, "affiche_url": None,
+                         "note_moyenne": 7.5, "nb_notes": 2}],
         "mes_statistiques": {"nb_vus": 1, "duree_vue_min": 117, "nb_a_voir": 1},
     }

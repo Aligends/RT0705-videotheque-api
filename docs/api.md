@@ -225,7 +225,7 @@ Seul un film sur support physique se prête, et un seul prêt à la fois.
 ### Genre
 
 ```json
-{ "genres": [ { "id": 8, "nom": "Science-fiction", "nb_films": 3 } ] }
+{ "genres": [ { "id": 12, "nom": "Science-fiction", "nb_films": 12 } ] }
 ```
 
 ### Statistiques
@@ -235,12 +235,13 @@ Seul un film sur support physique se prête, et un seul prêt à la fois.
 ```json
 {
   "statistiques": {
-    "nb_films": 13, "nb_physiques": 8, "nb_numeriques": 5, "duree_totale_min": 1599,
-    "note_moyenne": 8.9, "nb_notes": 12, "nb_prets_en_cours": 2,
-    "films_par_genre": [ { "genre": "Drame", "nb_films": 6 } ],
-    "films_par_decennie": [ { "decennie": 1960, "nb_films": 1 } ],
-    "mieux_notes": [ { "id": 10, "titre": "Le Parrain", "note_moyenne": 10.0, "nb_notes": 1 } ],
-    "mes_statistiques": { "nb_vus": 1, "duree_vue_min": 117, "nb_a_voir": 12 }
+    "nb_films": 60, "nb_physiques": 41, "nb_numeriques": 19, "duree_totale_min": 7474,
+    "note_moyenne": 8.4, "nb_notes": 121, "nb_prets_en_cours": 3,
+    "films_par_genre": [ { "genre": "Drame", "nb_films": 19 } ],
+    "films_par_decennie": [ { "decennie": 1960, "nb_films": 6 } ],
+    "mieux_notes": [ { "id": 10, "titre": "Le Parrain", "annee": 1972,
+                       "affiche_url": "https://upload.wikimedia.org/…", "note_moyenne": 9.7, "nb_notes": 3 } ],
+    "mes_statistiques": { "nb_vus": 1, "duree_vue_min": 117, "nb_a_voir": 59 }
   }
 }
 ```
