@@ -182,14 +182,15 @@ docker compose up -d --build --wait
 ```
 
 Vérifier le résultat : le journal du service `migration` se termine par
-« Base à jour. », et la base de démonstration compte au moins 60 films.
+« Base à jour. », et la base de démonstration compte au moins 60 films (la
+seconde commande affiche ce nombre).
 
 ```bash
 docker compose logs migration
 ```
 
 ```bash
-curl -s http://localhost:5001/api/v1/statistiques | grep -o '"nb_films": *[0-9]*'
+curl -s http://localhost:5001/api/v1/statistiques | python3 -c "import json,sys; print(json.load(sys.stdin)['statistiques']['nb_films'])"
 ```
 
 Pour repartir au contraire d'une base neuve (ce qui **efface** son contenu),
