@@ -29,6 +29,8 @@ INSCRIPTION=validation
 DONNEES_DEMO=1
 WEB_PORT=8080
 NOM_DU_SITE=localhost
+# Mode HTTPS : décommenter (voir le README).
+#COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
 FIN
 
 cat <<FIN

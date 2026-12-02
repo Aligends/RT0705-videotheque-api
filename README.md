@@ -84,13 +84,55 @@ plus l'image `caddy:2-alpine`.
 | HTTPS | `docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build` | un proxy Caddy chiffre les échanges (ports 80 et 443) ; ni le site ni l'API ne sont publiés directement |
 | Développement | `docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml up --build` | serveur Flask avec débogueur et rechargement à chaud, inscriptions ouvertes, pages de test `/tp` |
 
-En HTTPS, indiquer dans `.env` le nom ou l'adresse IP tapés dans le navigateur
-(`NOM_DU_SITE=192.168.1.20`). Le certificat vient de l'autorité interne de
-Caddy : le navigateur affiche un avertissement tant qu'elle n'est pas installée
-sur le poste.
-
 Le mode développement ne doit servir que sur une machine de développement : le
 débogueur de Flask permet d'exécuter du code sur le serveur.
+
+### Mode HTTPS et certificats auto-signés
+
+Deux lignes à la fin de `.env` suffisent (elles remplacent une valeur plus
+haut) : l'adresse tapée dans le navigateur, et les fichiers Compose à charger.
+Toutes les commandes `docker compose` et les scripts visent alors ce mode, sans
+répéter les `-f`.
+
+```
+NOM_DU_SITE=192.168.1.20
+COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+```
+
+Puis `docker compose up -d --build --wait` : le site répond sur
+`https://192.168.1.20`, et le port 80 redirige vers HTTPS. Ni le site ni l'API
+ne sont plus publiés directement : le script curl et la démonstration de l'API
+(port 5001) se font en mode TP.
+
+Au premier démarrage, Caddy crée sa propre autorité de certification : un
+certificat racine auto-signé, valable 10 ans, signe un certificat intermédiaire
+(7 jours), qui signe celui du site (12 heures). Les deux derniers sont
+renouvelés automatiquement. Tant que la racine n'est pas installée sur un poste,
+le navigateur de ce poste affiche un avertissement. Pour l'installer :
+
+1. `scripts/autorite.sh` écrit la racine dans `autorite-videotheque.crt` et
+   affiche ses empreintes. Ce fichier ne contient aucun secret : la clé privée
+   de l'autorité reste dans le volume `caddy_data` ;
+2. copier le fichier sur le poste (`scp`, clé USB), vérifier que l'empreinte
+   affichée à l'installation est la même, puis l'installer comme autorité de
+   confiance :
+
+| Poste | Installation |
+|---|---|
+| Windows (Edge, Chrome) | double-clic sur le fichier, « Installer le certificat », Utilisateur actuel, magasin « Autorités de certification racines de confiance » |
+| Firefox | Paramètres, Vie privée et sécurité, « Afficher les certificats », Autorités, Importer, cocher « Confirmer cette AC pour identifier des sites web » |
+| macOS | Trousseaux d'accès, importer dans « Système », puis « Toujours approuver » |
+| Linux (système, curl) | `sudo cp autorite-videotheque.crt /usr/local/share/ca-certificates/` puis `sudo update-ca-certificates` |
+| Android | Paramètres, Sécurité, Chiffrement et identifiants, Installer un certificat, Certificat CA (chemin variable selon le fabricant) |
+
+La racine vit dans le volume `caddy_data` : changer `NOM_DU_SITE` ou recréer
+les conteneurs ne demande pas de la réinstaller, mais `docker compose down -v`
+la détruit, et une nouvelle autorité serait à installer sur chaque poste. Avec
+un vrai nom de domaine joignable depuis Internet, supprimer la ligne
+`tls internal` du `Caddyfile` : Caddy obtient alors un certificat reconnu.
+
+Pour revenir au mode TP : retirer la ligne `COMPOSE_FILE` de `.env`, puis
+`docker compose up -d --remove-orphans` (le proxy est arrêté et supprimé).
 
 ## Comptes et droits
 
@@ -190,13 +232,16 @@ docker compose logs migration
 ```
 
 ```bash
-curl -s http://localhost:5001/api/v1/statistiques | python3 -c "import json,sys; print(json.load(sys.stdin)['statistiques']['nb_films'])"
+docker compose exec db psql -U videotheque -d videotheque -tAc "SELECT count(*) FROM films"
 ```
 
 Pour repartir au contraire d'une base neuve (ce qui **efface** son contenu),
 sauvegarder d'abord avec `scripts/sauvegarde.sh`, puis `docker compose down -v`
-et `docker compose up -d --build --wait`. Une sauvegarde restaurée avec
-`scripts/restauration.sh` est remise à niveau de la même façon.
+et `docker compose up -d --build --wait`. En mode HTTPS, `down -v` détruit aussi
+l'autorité de certification ; pour ne vider que la base, utiliser
+`docker compose down` puis `docker volume rm rt0705-videotheque-api_db_data`.
+Une sauvegarde restaurée avec `scripts/restauration.sh` est remise à niveau de
+la même façon.
 
 ## Tests
 
@@ -239,7 +284,7 @@ DATABASE_URL_TEST=postgresql://utilisateur:motdepasse@localhost:5432/videotheque
 | `app/db.py`, `erreurs.py` | connexion PostgreSQL, erreurs au format JSON |
 | `docker-compose*.yml`, `deploiement/Caddyfile` | création coordonnée des conteneurs, proxy HTTPS |
 | `Dockerfile`, `demarrage.sh`, `gunicorn.conf.py` | image de l'API |
-| `scripts/` | génération de `.env`, sauvegarde, restauration, test de l'API |
+| `scripts/` | génération de `.env`, sauvegarde, restauration, test de l'API, export de l'autorité HTTPS |
 | `tests/` | tests automatiques |
 
 ## Configuration
@@ -253,9 +298,10 @@ Variables du fichier `.env` (lues par `docker compose`) :
 | `API_SECRET_KEY`, `WEB_SECRET_KEY` | clés de signature des jetons et du cookie de session |
 | `ADMIN_EMAIL`, `ADMIN_MOT_DE_PASSE` | premier administrateur, créé au démarrage s'il n'existe pas |
 | `INSCRIPTION` | `validation` (défaut), `ouverte` ou `fermee` |
-| `DONNEES_DEMO` | `1` : charge les données de démonstration à la création de la base |
+| `DONNEES_DEMO` | `1` : charge les données de démonstration à la création de la base, puis complète celles qui manquent à chaque démarrage |
 | `WEB_PORT` | port du site en HTTP (8080) |
 | `NOM_DU_SITE` | nom ou adresse IP du site en HTTPS |
+| `COMPOSE_FILE` | `docker-compose.yml:docker-compose.https.yml` pour le mode HTTPS (variable de Docker Compose) |
 
 Variables lues par l'API elle-même : `DATABASE_URL`, `SECRET_KEY`, `INSCRIPTION`,
 `DUREE_JETON_S` (14400), `MAX_ECHECS_CONNEXION` (5), `FENETRE_ECHECS_S` (900).

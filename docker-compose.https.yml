@@ -3,6 +3,9 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 #
+# ou, avec COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml dans .env,
+# simplement « docker compose up -d --build » (voir le README).
+#
 #   navigateur --HTTPS--> proxy:443 --HTTP--> web:5000 --JSON--> api:5000 --SQL--> db
 services:
   proxy:
