@@ -13,8 +13,10 @@ bp = Blueprint("films", __name__)
 SUPPORTS = ("physique", "numerique")
 # Seuls champs qu'un client peut fournir. « genres » n'est pas une colonne
 # de la table films : il est enregistré dans la table d'association.
+# Les trois champs « _url » sont des liens externes : la base ne stocke que l'adresse.
 CHAMPS = ("titre", "titre_original", "annee", "realisateur", "duree_min", "synopsis",
-          "support", "format", "emplacement", "affiche_url", "genres")
+          "support", "format", "emplacement", "affiche_url", "bande_annonce_url",
+          "wikipedia_url", "genres")
 COLONNES = CHAMPS[:-1]
 MAX_GENRES = 10
 # Tris autorisés : la valeur reçue sert de clé, jamais de texte SQL.
@@ -26,6 +28,7 @@ TRIS = {"titre": "lower(f.titre)", "annee": "f.annee", "note": "note_moyenne",
 SELECT_FILM = """
     SELECT f.id, f.titre, f.titre_original, f.annee, f.realisateur, f.duree_min,
            f.synopsis, f.support, f.format, f.emplacement, f.affiche_url,
+           f.bande_annonce_url, f.wikipedia_url,
            f.ajoute_par, u.nom AS ajoute_par_nom, f.date_ajout,
            ARRAY(SELECT ge.nom FROM film_genres fg JOIN genres ge ON ge.id = fg.genre_id
                  WHERE fg.film_id = f.id ORDER BY lower(ge.nom)) AS genres,
@@ -96,6 +99,8 @@ def valider_film(donnees, partiel=False):
         "format": lambda: v.texte("format", 30),
         "emplacement": lambda: v.texte("emplacement", 255),
         "affiche_url": lambda: v.url_https("affiche_url", 500),
+        "bande_annonce_url": lambda: v.url_https("bande_annonce_url", 500),
+        "wikipedia_url": lambda: v.url_https("wikipedia_url", 500, domaine="wikipedia.org"),
     }
     valeurs = {champ: lire() for champ, lire in lecteurs.items()
                if champ in v or not partiel}

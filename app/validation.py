@@ -1,4 +1,5 @@
 """Contrôle des données reçues : champs autorisés, types, longueurs, valeurs."""
+import re
 import unicodedata
 from datetime import date
 from urllib.parse import urlsplit
@@ -92,17 +93,24 @@ class Validateur:
                 pass
         return self.erreur(champ, "Date attendue au format AAAA-MM-JJ.")
 
-    def url_https(self, champ, maxi):
+    def url_https(self, champ, maxi, domaine=None):
+        """Adresse commençant par « https:// », en minuscules comme l'exige la base.
+
+        Avec ``domaine``, l'adresse doit mener à un sous-domaine de ce domaine,
+        sans compte ni port : c'est la règle de la contrainte de la base.
+        """
         valeur = self.texte(champ, maxi)
         if valeur is None:
             return None
         try:
-            morceaux = urlsplit(valeur)
-            correcte = morceaux.scheme == "https" and bool(morceaux.hostname) and " " not in valeur
+            correcte = (valeur.startswith("https://") and bool(urlsplit(valeur).hostname)
+                        and " " not in valeur)
         except ValueError:
             correcte = False
         if not correcte:
             return self.erreur(champ, "Doit être une adresse commençant par https://")
+        if domaine and not re.match(rf"https://[a-z0-9.-]+\.{re.escape(domaine)}/", valeur):
+            return self.erreur(champ, f"Doit être une adresse https://….{domaine}/…")
         return valeur
 
     def liste_textes(self, champ, longueur_maxi, nombre_maxi):

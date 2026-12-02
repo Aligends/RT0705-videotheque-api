@@ -66,6 +66,13 @@ function verifier(nom, condition, detail) {
   await capture('01-accueil');
   await p.goto(B + '/films?q=amelie');
   verifier('recherche sans accent', (await p.locator('.carte strong').allInnerTexts()).join() === "Le Fabuleux Destin d'Amélie Poulain");
+  await p.goto(B + '/films/1');
+  verifier('fiche : liens externes vers la bande-annonce et Wikipédia, dans un nouvel onglet',
+    (await p.locator('a[href^="https://www.youtube.com/"][target=_blank][rel~=noopener]').count()) === 1 &&
+    (await p.locator('a[href^="https://fr.wikipedia.org/"][target=_blank][rel~=noopener]').count()) === 1);
+  await p.goto(B + '/');
+  await p.locator('a', { hasText: 'Un film au hasard' }).click(); await p.waitForLoadState();
+  verifier('accueil : un film au hasard ouvre une fiche', /\/films\/\d+$/.test(new URL(p.url()).pathname), p.url());
   await p.goto(B + '/films/6');
   const fichePublique = await p.locator('main').innerText();
   verifier('visiteur : pas d\'emplacement ni de prêts', !fichePublique.includes('Emplacement') && !fichePublique.includes('Thomas') && !fichePublique.includes('Historique des prêts'));

@@ -166,9 +166,40 @@ Journaux des services :
 docker compose logs -f api web
 ```
 
-Le schéma n'est créé qu'à la première initialisation du volume de la base.
-Après une modification du schéma, il faut repartir d'une base neuve
-(`docker compose down -v`), en sauvegardant les données avant si besoin.
+### Mettre à jour une installation
+
+Depuis ce dépôt, récupérer les commits des trois dépôts puis reconstruire les
+images. La base et ses données sont conservées :
+
+```bash
+for d in ../RT0705-videotheque-*; do git -C "$d" pull --ff-only; done
+```
+
+```bash
+docker compose up -d --build --wait
+```
+
+Le schéma et les données de démonstration ne sont chargés qu'à la **création**
+du volume de la base : une base existante ne reçoit ni les nouvelles colonnes ni
+les nouveaux films. Quand une mise à jour change le schéma (comme l'ajout des
+liens externes des films), il faut repartir d'une base neuve, ce qui **efface**
+son contenu. Sauvegarder d'abord :
+
+```bash
+scripts/sauvegarde.sh
+```
+
+```bash
+docker compose down -v
+```
+
+```bash
+docker compose up -d --build --wait
+```
+
+Retour arrière : remettre chaque dépôt sur son ancien commit
+(`git -C <dépôt> reset --keep <commit>`), relancer `docker compose up -d --build --wait`,
+puis `scripts/restauration.sh` avec la sauvegarde.
 
 ## Tests
 
@@ -179,7 +210,7 @@ HTTP. Il crée puis supprime ses propres données.
 scripts/test_api.sh
 ```
 
-Parcours complet du site dans un navigateur (56 contrôles), sur une base
+Parcours complet du site dans un navigateur (58 contrôles), sur une base
 neuve ; demande Node.js et Playwright, voir l'en-tête du fichier :
 
 ```bash

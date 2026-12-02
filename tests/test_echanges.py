@@ -13,7 +13,8 @@ def test_export(client, membre):
     # uniquement le catalogue : ni identifiants, ni comptes, ni avis, ni prêts
     assert set(export["films"][0]) == {
         "titre", "titre_original", "annee", "realisateur", "duree_min", "synopsis",
-        "support", "format", "emplacement", "affiche_url", "genres"}
+        "support", "format", "emplacement", "affiche_url", "bande_annonce_url",
+        "wikipedia_url", "genres"}
     assert export["films"][0]["genres"] == ["Horreur", "Science-fiction"]
 
 
@@ -26,7 +27,8 @@ def test_import_reserve_aux_administrateurs(client, membre):
 def test_aller_retour_export_import(client, membre, admin):
     creer_film(client, membre)
     creer_film(client, membre, titre="Amélie", annee=2001, genres=["Comédie"],
-               synopsis="Une serveuse de Montmartre.")
+               synopsis="Une serveuse de Montmartre.",
+               wikipedia_url="https://fr.wikipedia.org/wiki/Le_Fabuleux_Destin_d%27Am%C3%A9lie_Poulain")
     export = client.get("/api/v1/export", headers=membre).json
 
     # réimporté tel quel : tout est déjà présent, rien n'est dupliqué

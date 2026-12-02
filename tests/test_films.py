@@ -81,6 +81,13 @@ def test_validation(client, membre):
     assert refuse(titre="nul\x00dans le titre")
     assert refuse(annee=True) and refuse(annee=1887) and refuse(annee=19.5)
     assert refuse(affiche_url="javascript:alert(1)") and refuse(affiche_url="https://")
+    assert refuse(affiche_url="HTTPS://exemple.fr/a.jpg")   # la base exige « https:// »
+    assert refuse(bande_annonce_url="javascript:alert(1)")
+    # l'article doit être sur Wikipédia : ni un autre site, ni un domaine qui l'imite
+    for faux in ("https://exemple.fr/wiki/Alien", "https://fauxwikipedia.org/wiki/Alien",
+                 "https://fr.wikipedia.org.exemple.fr/wiki/Alien", "https://fr.wikipedia.org",
+                 "https://FR.wikipedia.org/wiki/Alien", "https://fr.wikipedia.org:8443/wiki/Alien"):
+        assert refuse(wikipedia_url=faux), faux
     assert refuse(genres=[str(i) for i in range(11)])     # plus de 10 genres
     assert refuse(genres=["x" * 51]) and refuse(genres=[1])
     assert client.post("/api/v1/films", headers=membre, data="pas du json").status_code == 400
@@ -89,9 +96,14 @@ def test_validation(client, membre):
 
     film = creer_film(client, membre, titre="  Le   Titre ", synopsis="Ligne 1\r\nLigne 2",
                       affiche_url="https://exemple.fr/affiche.jpg",
+                      bande_annonce_url="https://www.youtube.com/watch?v=abc",
+                      wikipedia_url="https://fr.wikipedia.org/wiki/Alien,_le_huiti%C3%A8me_passager",
                       genres=["Drame", " drame ", "DRAME"])
     assert (film["titre"], film["synopsis"], film["genres"]) == (
         "Le Titre", "Ligne 1\nLigne 2", ["Drame"])
+    assert (film["bande_annonce_url"], film["wikipedia_url"]) == (
+        "https://www.youtube.com/watch?v=abc",
+        "https://fr.wikipedia.org/wiki/Alien,_le_huiti%C3%A8me_passager")
     assert client.patch(f"/api/v1/films/{film['id']}", json={"titre": None},
                         headers=membre).status_code == 400
 

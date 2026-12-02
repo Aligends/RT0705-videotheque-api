@@ -150,10 +150,12 @@ Réponse (`GET /films/{id}`, et chaque élément de `GET /films`) :
     "support": "physique",
     "format": "DVD",
     "emplacement": "Étagère A2",
-    "affiche_url": null,
-    "ajoute_par": null,
-    "ajoute_par_nom": null,
-    "date_ajout": "2026-11-11T02:02:52.913602+00:00",
+    "affiche_url": "https://upload.wikimedia.org/wikipedia/en/9/9f/Blade_Runner_%281982_poster%29.png",
+    "bande_annonce_url": null,
+    "wikipedia_url": "https://fr.wikipedia.org/wiki/Blade_Runner_(film)",
+    "ajoute_par": 2,
+    "ajoute_par_nom": "Karim",
+    "date_ajout": "2026-06-08T12:00:51.999766+00:00",
     "genres": ["Science-fiction", "Thriller"],
     "disponible": true,
     "note_moyenne": 8.7,
@@ -168,7 +170,11 @@ Réponse (`GET /films/{id}`, et chaque élément de `GET /films`) :
 - `note_moyenne`, `nb_notes` : calculés sur les avis de tous les utilisateurs ;
 - `mon_avis` et `modifiable` dépendent du jeton (`null` et `false` pour un visiteur) ;
 - `emplacement` vaut `null` pour un visiteur : étagère et chemin de fichier
-  sont réservés aux utilisateurs connectés.
+  sont réservés aux utilisateurs connectés ;
+- `affiche_url`, `bande_annonce_url` et `wikipedia_url` sont des liens externes :
+  la base ne stocke que l'adresse (`https://…`), le navigateur charge l'image ou
+  ouvre la page sur son site d'origine. `wikipedia_url` doit mener à un article
+  de Wikipédia (`https://….wikipedia.org/…`).
 
 Corps de `POST`, `PUT` et `PATCH` : seuls `titre` et `support` sont obligatoires ;
 les genres inconnus sont créés (10 genres au plus par film).
@@ -178,6 +184,8 @@ les genres inconnus sont créés (10 genres au plus par film).
   "titre": "Alien", "titre_original": null, "annee": 1979, "realisateur": "Ridley Scott",
   "duree_min": 117, "synopsis": "…", "support": "physique", "format": "DVD",
   "emplacement": "Étagère A3", "affiche_url": "https://exemple.fr/alien.jpg",
+  "bande_annonce_url": null,
+  "wikipedia_url": "https://fr.wikipedia.org/wiki/Alien,_le_huiti%C3%A8me_passager",
   "genres": ["Science-fiction", "Horreur"]
 }
 ```
@@ -262,7 +270,9 @@ ignoré ; si un seul film est invalide, rien n'est importé.
     { "titre": "Blade Runner", "titre_original": null, "annee": 1982,
       "realisateur": "Ridley Scott", "duree_min": 117, "synopsis": "…",
       "support": "physique", "format": "DVD", "emplacement": "Étagère A2",
-      "affiche_url": null, "genres": ["Science-fiction", "Thriller"] }
+      "affiche_url": "https://upload.wikimedia.org/wikipedia/en/9/9f/Blade_Runner_%281982_poster%29.png",
+      "bande_annonce_url": null, "wikipedia_url": "https://fr.wikipedia.org/wiki/Blade_Runner_(film)",
+      "genres": ["Science-fiction", "Thriller"] }
   ]
 }
 ```

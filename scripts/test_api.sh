@@ -86,7 +86,7 @@ appel 201 POST /films "$FILM_JSON"
 FILM=$(champ 'd["film"]["id"]')
 appel 200 GET    "/films/$FILM"
 appel 200 GET    "/films?q=test%20curl&support=physique&tri=note&ordre=desc&par_page=5"
-appel 200 PATCH  "/films/$FILM" '{"duree_min":95}'
+appel 200 PATCH  "/films/$FILM" '{"duree_min":95,"wikipedia_url":"https://fr.wikipedia.org/wiki/Test"}'
 appel 200 PUT    "/films/$FILM" '{"titre":"Film de test curl (modifié)","support":"physique","genres":["Genre de test curl"]}'
 appel 404 GET    /films/99999999
 
