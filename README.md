@@ -169,7 +169,9 @@ docker compose logs -f api web
 ### Mettre à jour une installation
 
 Depuis ce dépôt, récupérer les commits des trois dépôts puis reconstruire les
-images. La base et ses données sont conservées :
+images. La base et ses données sont conservées : à chaque lancement, le service
+`migration` la met au niveau du code avant de démarrer l'API (colonnes ajoutées,
+données de démonstration complétées, sans rien effacer ni dupliquer).
 
 ```bash
 for d in ../RT0705-videotheque-*; do git -C "$d" pull --ff-only; done
@@ -179,27 +181,21 @@ for d in ../RT0705-videotheque-*; do git -C "$d" pull --ff-only; done
 docker compose up -d --build --wait
 ```
 
-Le schéma et les données de démonstration ne sont chargés qu'à la **création**
-du volume de la base : une base existante ne reçoit ni les nouvelles colonnes ni
-les nouveaux films. Quand une mise à jour change le schéma (comme l'ajout des
-liens externes des films), il faut repartir d'une base neuve, ce qui **efface**
-son contenu. Sauvegarder d'abord :
+Vérifier le résultat : le journal du service `migration` se termine par
+« Base à jour. », et la base de démonstration compte au moins 60 films.
 
 ```bash
-scripts/sauvegarde.sh
+docker compose logs migration
 ```
 
 ```bash
-docker compose down -v
+curl -s http://localhost:5001/api/v1/statistiques | grep -o '"nb_films": *[0-9]*'
 ```
 
-```bash
-docker compose up -d --build --wait
-```
-
-Retour arrière : remettre chaque dépôt sur son ancien commit
-(`git -C <dépôt> reset --keep <commit>`), relancer `docker compose up -d --build --wait`,
-puis `scripts/restauration.sh` avec la sauvegarde.
+Pour repartir au contraire d'une base neuve (ce qui **efface** son contenu),
+sauvegarder d'abord avec `scripts/sauvegarde.sh`, puis `docker compose down -v`
+et `docker compose up -d --build --wait`. Une sauvegarde restaurée avec
+`scripts/restauration.sh` est remise à niveau de la même façon.
 
 ## Tests
 

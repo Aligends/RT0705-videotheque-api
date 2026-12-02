@@ -2,6 +2,9 @@
 #
 #   navigateur --HTTP--> web:5000 --JSON/HTTP--> api:5000 --SQL--> db:5432
 #
+# À chaque lancement, le service « migration » met la base au niveau du code
+# (colonnes ajoutées, démonstration complétée) avant le démarrage de l'API.
+#
 # Les trois dépôts doivent être clonés côte à côte :
 #   RT0705-videotheque-api/        (ce dépôt)
 #   RT0705-videotheque-data-base/
@@ -50,6 +53,31 @@ services:
     mem_limit: 512m
     restart: unless-stopped
 
+  # Mise à niveau d'une base existante, sans rien effacer : applique les
+  # migrations du dépôt de la base, puis s'arrête. L'API attend qu'il ait réussi.
+  migration:
+    image: rt0705-videotheque-db  # image construite par le service db
+    pull_policy: never
+    command: ["migrer"]
+    environment:
+      PGHOST: db
+      POSTGRES_DB: videotheque
+      POSTGRES_USER: videotheque
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lancez scripts/init-env.sh pour creer le fichier .env}
+      DONNEES_DEMO: ${DONNEES_DEMO:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - donnees
+    user: postgres
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
   api:
     build: .
     image: rt0705-videotheque-api
@@ -65,6 +93,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migration:
+        condition: service_completed_successfully
     networks:
       - donnees
       - presentation

@@ -15,5 +15,7 @@ read -r reponse
 docker compose stop api web
 docker compose exec -T db sh -c \
     'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --single-transaction' < "$fichier"
+# Une sauvegarde plus ancienne que le code est remise à niveau avant de relancer l'API.
+docker compose run --rm migration
 docker compose start api web
 echo "Base restaurée."
