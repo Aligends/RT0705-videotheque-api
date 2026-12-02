@@ -43,7 +43,15 @@ function verifier(nom, condition, detail) {
   p.on('dialog', d => { confirmations++; d.accept(); });
 
   const message = async () => (await p.locator('.message').first().innerText()).trim();
-  const capture = async nom => p.screenshot({ path: `${OUT}/${nom}.png`, fullPage: true });
+  // Les affiches se chargent en différé : faire défiler la page et attendre la fin des chargements avant la capture.
+  const capture = async nom => {
+    await p.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 100)); }
+      window.scrollTo(0, 0);
+    });
+    await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await p.screenshot({ path: `${OUT}/${nom}.png`, fullPage: true });
+  };
   const envoyer = async (selecteur = 'main form.formulaire button.bouton') => { await p.locator(selecteur).first().click(); await p.waitForLoadState(); };
   async function connecter(email, mdp) {
     await p.goto(B + '/connexion');
@@ -54,7 +62,7 @@ function verifier(nom, condition, detail) {
 
   // --- 1. visiteur ---------------------------------------------------
   await p.goto(B + '/');
-  verifier('accueil : chiffres clés', (await p.locator('.chiffres b').first().innerText()) === '12');
+  verifier('accueil : chiffres clés', (await p.locator('.chiffres b').first().innerText()) === '60');
   await capture('01-accueil');
   await p.goto(B + '/films?q=amelie');
   verifier('recherche sans accent', (await p.locator('.carte strong').allInnerTexts()).join() === "Le Fabuleux Destin d'Amélie Poulain");
@@ -147,7 +155,7 @@ function verifier(nom, condition, detail) {
   await p.fill('[name=date_retour_prevue]', '2026-11-05'); await envoyer();
   verifier('prêt enregistré', (await message()).includes('est prêté à Zoé'));
   await p.goto(B + '/prets');
-  verifier('liste des prêts en cours', (await p.locator('tbody tr').count()) === 3);
+  verifier('liste des prêts en cours', (await p.locator('tbody tr').count()) === 4);
   await capture('04-prets');
   await p.locator('tr', { hasText: 'Samouraï' }).locator('button').click(); await p.waitForLoadState();
   verifier('retour enregistré', (await message()).includes('Retour de'));
@@ -168,7 +176,7 @@ function verifier(nom, condition, detail) {
   const cheminExport = `${OUT}/export.json`;
   await telechargement.saveAs(cheminExport);
   const exporte = JSON.parse(fs.readFileSync(cheminExport, 'utf8'));
-  verifier('export JSON : 13 films, sans identifiants', exporte.films.length === 13 && !('id' in exporte.films[0]) && exporte.format === 'videotheque-rt0705', exporte.films.length);
+  verifier('export JSON : 61 films, sans identifiants', exporte.films.length === 61 && !('id' in exporte.films[0]) && exporte.format === 'videotheque-rt0705', exporte.films.length);
   await deconnecter();
   await connecter('alice@exemple.fr', MDP);
   verifier('ancien mot de passe refusé', (await message()).includes('incorrect'));
@@ -185,7 +193,7 @@ function verifier(nom, condition, detail) {
   exporte.films.push({ titre: 'Film importé', annee: 2020, support: 'numerique', genres: ['Drame'] });
   fs.writeFileSync(`${OUT}/import.json`, JSON.stringify(exporte));
   await p.setInputFiles('[name=fichier]', `${OUT}/import.json`); await envoyer();
-  verifier('import : 1 ajouté, 13 déjà présents', (await p.locator('.message.succes').innerText()).startsWith('1 film importé, 13 déjà présents'), await p.locator('.message').first().innerText());
+  verifier('import : 1 ajouté, 61 déjà présents', (await p.locator('.message.succes').innerText()).startsWith('1 film importé, 61 déjà présents'), await p.locator('.message').first().innerText());
 
   await p.goto(urlFilm);
   await p.locator('.avis button', { hasText: 'Supprimer cet avis' }).click(); await p.waitForLoadState();
