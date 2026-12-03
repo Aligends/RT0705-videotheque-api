@@ -83,6 +83,10 @@ def test_validation(client, membre):
     assert refuse(affiche_url="javascript:alert(1)") and refuse(affiche_url="https://")
     assert refuse(affiche_url="HTTPS://exemple.fr/a.jpg")   # la base exige « https:// »
     assert refuse(bande_annonce_url="javascript:alert(1)")
+    # caractères qui pourraient casser un attribut HTML : refusés dès l'API
+    assert refuse(affiche_url='https://exemple.fr/a.jpg"onmouseover=alert(1)')
+    assert refuse(affiche_url="https://exemple.fr/<script>")
+    assert refuse(affiche_url="https://exemple.fr/a b.jpg")   # espace non encodé
     # l'article doit être sur Wikipédia : ni un autre site, ni un domaine qui l'imite
     for faux in ("https://exemple.fr/wiki/Alien", "https://fauxwikipedia.org/wiki/Alien",
                  "https://fr.wikipedia.org.exemple.fr/wiki/Alien", "https://fr.wikipedia.org",

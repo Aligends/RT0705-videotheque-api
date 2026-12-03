@@ -15,6 +15,12 @@ def _controle_interdit(caractere, multiligne):
     return unicodedata.category(caractere) == "Cc"   # caractères de contrôle, dont NUL
 
 
+# Caractères qui n'ont rien à faire dans une adresse et qui, mal restitués,
+# pourraient casser un attribut HTML (href, src). Une adresse correcte les
+# encode (%22, %3C...). On les refuse en plus de l'échappement fait à l'affichage.
+_URL_CARACTERES_INTERDITS = frozenset('"\'<>`\\ \t\r\n')
+
+
 class Validateur:
     """Lit les champs d'un objet JSON et accumule les erreurs, champ par champ.
 
@@ -104,7 +110,8 @@ class Validateur:
             return None
         try:
             correcte = (valeur.startswith("https://") and bool(urlsplit(valeur).hostname)
-                        and " " not in valeur)
+                        and not any(c in _URL_CARACTERES_INTERDITS or ord(c) < 32 or ord(c) == 127
+                                    for c in valeur))
         except ValueError:
             correcte = False
         if not correcte:
