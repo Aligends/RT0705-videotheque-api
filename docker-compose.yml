@@ -1,0 +1,152 @@
+# Création coordonnée des conteneurs de la vidéothèque.
+#
+#   navigateur --HTTP--> web:5000 --JSON/HTTP--> api:5000 --BSON--> db:27017 (MongoDB)
+#
+# Les deux conteneurs Flask, « api » et « web », instancient la même image
+# utilisateur (Dockerfile de ce dépôt : Python 3, Flask, arborescence d'une
+# application Flask) ; chacun reçoit son code par un volume partagé avec l'hôte.
+# La base MongoDB tourne dans un troisième conteneur, « db ». À chaque
+# lancement, le service « migration » met la base au niveau du code
+# (collections, validateurs, index, droits de l'API, démonstration) avant le
+# démarrage de l'API.
+#
+# Les trois dépôts doivent être clonés côte à côte :
+#   RT0705-videotheque-api/        (ce dépôt)
+#   RT0705-videotheque-data-base/
+#   RT0705-videotheque-serveur/
+# (chemins modifiables avec DB_CONTEXT et WEB_CONTEXT dans .env).
+#
+# Ce fichier décrit les services sans rien publier sur l'hôte. La publication
+# est faite par l'un des fichiers suivants :
+#   docker-compose.override.yml  chargé automatiquement : site en HTTP (TP)
+#   docker-compose.https.yml     site en HTTPS derrière un proxy inverse
+#   docker-compose.dev.yml       en plus, pour développer (débogueur Flask)
+#
+# Tous les secrets viennent du fichier .env, créé par scripts/init-env.sh :
+# il n'existe aucune valeur par défaut.
+
+# Durcissement commun aux deux conteneurs Flask.
+x-durcissement: &durcissement
+  read_only: true                 # système de fichiers en lecture seule
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL                         # aucune capacité Linux
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 200
+  mem_limit: 512m
+  restart: unless-stopped
+
+services:
+  db:
+    build: ${DB_CONTEXT:-../RT0705-videotheque-data-base}
+    image: rt0705-videotheque-db
+    environment:
+      # Compte d'administration de MongoDB, créé à la première initialisation du volume.
+      MONGO_INITDB_ROOT_USERNAME: videotheque
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Lancez scripts/init-env.sh pour creer ou completer le fichier .env}
+    volumes:
+      - mongo_data:/data/db
+    tmpfs:
+      - /data/configdb            # inutilisé hors grappe : pas de volume anonyme
+    networks:
+      - donnees                   # réseau interne : la base n'est jamais publiée
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+    mem_limit: 512m
+    restart: unless-stopped
+
+  # Met la base au niveau du code, sans rien effacer : collections, validateurs,
+  # index, compte de l'API et démonstration, puis s'arrête. L'API attend qu'il
+  # ait réussi.
+  migration:
+    image: rt0705-videotheque-db  # image construite par le service db
+    pull_policy: never
+    command: ["migrer"]
+    healthcheck:
+      disable: true               # tâche ponctuelle : le contrôle de l'image vise mongod
+    environment:
+      HOTE_BASE: db
+      MONGO_ROOT_USER: videotheque
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Lancez scripts/init-env.sh pour creer ou completer le fichier .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Lancez scripts/init-env.sh pour creer ou completer le fichier .env}
+      DONNEES_DEMO: ${DONNEES_DEMO:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - donnees
+    user: mongodb
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /data/db
+      - /data/configdb
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  # Les deux conteneurs Flask instancient la même image utilisateur
+  # (Dockerfile de ce dépôt) ; chacun reçoit son code par un volume partagé
+  # avec l'hôte.
+  api:
+    build:
+      context: .
+      additional_contexts:
+        serveur: ${WEB_CONTEXT:-../RT0705-videotheque-serveur}   # dépendances du site
+    image: rt0705-videotheque-flask
+    environment:
+      # Compte MongoDB à droits restreints, pas le compte d'administration.
+      DATABASE_URL: mongodb://videotheque_api:${API_DB_PASSWORD}@db:27017/videotheque?authSource=videotheque
+      SECRET_KEY: ${API_SECRET_KEY:?Lancez scripts/init-env.sh pour creer le fichier .env}
+      INSCRIPTION: ${INSCRIPTION:-validation}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_MOT_DE_PASSE: ${ADMIN_MOT_DE_PASSE:-}
+      INIT_FLASK: init-admin      # crée l'administrateur initial avant de lancer le serveur
+      CHEMIN_SANTE: /api/v1/sante
+      GUNICORN_PROCESSUS: "2"     # 2 processus de 4 fils d'exécution
+      GUNICORN_FILS: "4"
+    volumes:
+      - ./app:/srv/app:ro         # code de l'API : volume partagé avec l'hôte, en lecture seule
+    depends_on:
+      db:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+    networks:
+      - donnees
+      - presentation
+    <<: *durcissement
+
+  web:
+    image: rt0705-videotheque-flask  # la même image que l'API, construite par le service api
+    pull_policy: never
+    environment:
+      API_URL: http://api:5000/api/v1
+      SECRET_KEY: ${WEB_SECRET_KEY:?Lancez scripts/init-env.sh pour creer le fichier .env}
+      CHEMIN_SANTE: /sante
+      # Un seul processus de 8 fils : le compteur d'essais de connexion,
+      # gardé en mémoire, est ainsi commun à toutes les requêtes.
+      GUNICORN_PROCESSUS: "1"
+      GUNICORN_FILS: "8"
+    volumes:
+      # code du site : volume partagé avec l'hôte, en lecture seule
+      - ${WEB_CONTEXT:-../RT0705-videotheque-serveur}/app:/srv/app:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - presentation              # le site ne peut pas joindre la base
+    <<: *durcissement
+
+networks:
+  donnees:
+    internal: true
+  presentation:
+
+volumes:
+  mongo_data:
