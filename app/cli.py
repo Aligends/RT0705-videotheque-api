@@ -32,9 +32,7 @@ def init_admin():
 
     Sans effet si ces variables sont absentes ou si le compte existe déjà :
     la commande peut donc être relancée à chaque démarrage du conteneur, et
-    un mot de passe changé depuis le site n'est jamais écrasé. Le mot de passe
-    n'est contrôlé qu'au moment de créer le compte : un compte créé avant un
-    durcissement de la règle n'empêche pas l'API de démarrer.
+    un mot de passe changé depuis le site n'est jamais écrasé.
     """
     email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
     mot_de_passe = os.environ.get("ADMIN_MOT_DE_PASSE", "")
@@ -43,11 +41,11 @@ def init_admin():
         return
     if not EMAIL.match(email):
         raise click.ClickException("ADMIN_EMAIL n'est pas une adresse e-mail valide.")
+    if message := controler_mot_de_passe(mot_de_passe, email):
+        raise click.ClickException(f"ADMIN_MOT_DE_PASSE refusé : {message}")
 
     db = _attendre_la_base()
     if db.utilisateurs.find_one({"email": email}, {"_id": 1}) is None:
-        if message := controler_mot_de_passe(mot_de_passe, email):
-            raise click.ClickException(f"ADMIN_MOT_DE_PASSE refusé : {message}")
         compte = {"_id": prochain_id("utilisateurs"), "nom": "Administrateur", "email": email,
                   "mot_de_passe": generate_password_hash(mot_de_passe), "role": "admin",
                   "actif": True, "version_jeton": 0, "derniere_connexion": None,
