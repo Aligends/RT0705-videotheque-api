@@ -102,12 +102,20 @@ Seuls les champs documentés sont acceptés : tout autre champ est refusé.
 
 ### Compte et session
 
-Corps de `POST /auth/inscription` (mot de passe : 10 à 128 caractères, ni trop
-simple ni trop courant) :
+Corps de `POST /auth/inscription` (mot de passe : 10 à 128 caractères, dont au
+moins un chiffre et un caractère spécial, c'est-à-dire ni lettre ni chiffre ; ni
+trop simple ni trop courant, même complété de chiffres ou de symboles comme
+`Motdepasse123!`, et sans reprendre l'adresse ou le nom). La même règle vaut pour
+le nouveau mot de passe de `POST /auth/mot-de-passe` ; la connexion, elle,
+accepte tout mot de passe existant.
 
 ```json
-{ "nom": "Alice", "email": "alice@exemple.fr", "mot_de_passe": "une phrase assez longue" }
+{ "nom": "Alice", "email": "alice@exemple.fr", "mot_de_passe": "une phrase assez longue, 2026" }
 ```
+
+Message renvoyé dans `details.mot_de_passe` selon le cas : `10 caractères au
+minimum.`, `Doit contenir au moins un chiffre.`, `Doit contenir au moins un
+caractère spécial (…)`, `Mot de passe trop simple ou trop courant.`
 
 Réponse de `POST /auth/connexion` (et de l'inscription quand `INSCRIPTION=ouverte`,
 avec en plus `"en_attente": false`) :
