@@ -232,7 +232,7 @@ réessaie, et abandonne après quatre essais.
 | Sujet | Mesure |
 |---|---|
 | Secrets | aucun secret dans le code ni valeur par défaut ; `.env` généré, lisible par son seul propriétaire ; l'API refuse de démarrer sans clé d'au moins 32 caractères |
-| Mots de passe | empreinte scrypt ; 10 caractères au minimum, mots de passe courants refusés |
+| Mots de passe | empreinte scrypt ; 10 caractères au minimum, dont au moins un chiffre et un caractère spécial ; mots de passe courants refusés, même complétés de chiffres ou de symboles (`Motdepasse123!`), comme ceux qui reprennent l'adresse ou le nom |
 | Connexion | verrouillage de l'adresse après 5 échecs en 15 minutes ; même réponse et même temps de calcul que le compte existe ou non |
 | Jetons | signés HMAC-SHA256, valables 4 h, révoqués à la déconnexion, au changement de mot de passe ou de rôle, à la désactivation |
 | Droits | rôles vérifiés par l'API à chaque requête ; un membre ne modifie que ses films ; prêts et emplacements réservés aux utilisateurs connectés |

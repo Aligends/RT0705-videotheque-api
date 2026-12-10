@@ -22,8 +22,8 @@ const MDP_ADMIN = process.argv[3];
 const OUT = process.argv[4] || '.';
 const HTTPS = process.argv.includes('--https');
 const ADMIN = 'admin@videotheque.local';
-const MDP = 'phrase-de-passe-alice';
-const MDP2 = 'nouvelle-phrase-alice';
+const MDP = 'phrase-de-passe-alice-2026';
+const MDP2 = 'nouvelle-phrase-alice-2026';
 
 let echecs = 0;
 function verifier(nom, condition, detail) {
@@ -85,9 +85,13 @@ function verifier(nom, condition, detail) {
   // --- 2. inscription : compte en attente ------------------------------
   await p.goto(B + '/inscription');
   await p.fill('[name=nom]', 'Alice'); await p.fill('[name=email]', 'alice@exemple.fr');
-  await p.fill('[name=mot_de_passe]', 'azertyuiop'); await p.fill('[name=confirmation]', 'azertyuiop');
+  // La règle (un chiffre et un caractère spécial) est vérifiée par le navigateur avant l'envoi, puis par l'API.
+  await p.fill('[name=mot_de_passe]', 'phrase-sans-chiffre');
+  const bloque = await p.locator('[name=mot_de_passe]').evaluate(e => e.validity.patternMismatch);
+  await p.fill('[name=mot_de_passe]', 'Azertyuiop123!'); await p.fill('[name=confirmation]', 'Azertyuiop123!');
   await envoyer();
-  verifier('inscription : mot de passe trop courant refusé', (await p.locator('.erreur-champ').innerText()).includes('trop'));
+  verifier('inscription : mot de passe sans chiffre bloqué par le navigateur, mot de passe courant refusé par l\'API',
+           bloque && (await p.locator('.erreur-champ').innerText()).includes('trop'), bloque);
   await p.fill('[name=mot_de_passe]', MDP); await p.fill('[name=confirmation]', 'autre-chose-que-prevu');
   await envoyer();
   verifier('inscription : confirmation différente refusée', (await p.locator('.erreur-champ').innerText()).includes('identiques'));

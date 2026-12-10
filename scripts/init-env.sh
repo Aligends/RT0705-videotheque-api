@@ -9,7 +9,15 @@ cd "$(dirname "$0")/.."
 
 # alea N : N octets aléatoires, écrits en hexadécimal
 alea() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
-mot_de_passe_admin() { echo "$(alea 3)-$(alea 3)-$(alea 3)-$(alea 3)"; }
+# Mot de passe de l'administrateur : quatre groupes hexadécimaux séparés par
+# des tirets, qui comptent comme caractères spéciaux. Le tirage recommence
+# dans le cas, rarissime, où il ne contient aucun chiffre.
+mot_de_passe_admin() {
+    while :; do
+        mdp="$(alea 3)-$(alea 3)-$(alea 3)-$(alea 3)"
+        case $mdp in *[0-9]*) echo "$mdp"; return ;; esac
+    done
+}
 
 umask 077       # fichiers lisibles par leur seul propriétaire
 

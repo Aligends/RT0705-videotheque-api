@@ -41,7 +41,7 @@ appel() {
 champ() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print($1)" "$CORPS"; }
 
 EMAIL="test-$(date +%s)-$$@exemple.fr"
-MDP="phrase-de-test-curl"
+MDP="phrase-de-test-curl-2026"
 FILM_JSON='{"titre":"Film de test curl","annee":1999,"support":"physique","format":"DVD","genres":["Genre de test curl"]}'
 
 echo "--- sans jeton"
@@ -62,7 +62,7 @@ appel 200 GET  /utilisateurs
 
 echo "--- inscription d'un membre"
 JETON=""
-appel 400 POST /auth/inscription "{\"nom\":\"Test curl\",\"email\":\"$EMAIL\",\"mot_de_passe\":\"court\"}"
+appel 400 POST /auth/inscription "{\"nom\":\"Test curl\",\"email\":\"$EMAIL\",\"mot_de_passe\":\"phrase-sans-chiffre\"}"
 appel 201 POST /auth/inscription "{\"nom\":\"Test curl\",\"email\":\"$EMAIL\",\"mot_de_passe\":\"$MDP\"}"
 MEMBRE_ID=$(champ 'd["utilisateur"]["id"]')
 if [ "$(champ 'd["en_attente"]')" = "True" ]; then

@@ -14,7 +14,7 @@ from pymongo import MongoClient
 from app import create_app
 
 URL = os.environ.get("DATABASE_URL_TEST")
-MOT_DE_PASSE = "correct-cheval-pile"
+MOT_DE_PASSE = "correct-cheval-pile-42"
 FILM = {"titre": "Alien", "annee": 1979, "realisateur": "Ridley Scott", "duree_min": 117,
         "support": "physique", "format": "DVD", "genres": ["Science-fiction", "Horreur"]}
 COLLECTIONS = ("utilisateurs", "tentatives_connexion", "genres", "films", "journal")

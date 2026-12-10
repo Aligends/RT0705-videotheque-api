@@ -3,6 +3,7 @@ import hashlib
 import math
 import re
 import secrets
+import string
 from datetime import timedelta
 from functools import wraps
 
@@ -24,10 +25,15 @@ CHAMPS_UTILISATEUR = ("nom", "email", "role", "actif", "date_creation", "dernier
 PROJECTION_UTILISATEUR = dict.fromkeys(CHAMPS_UTILISATEUR, 1)
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MOT_DE_PASSE_MIN, MOT_DE_PASSE_MAX = 10, 128
-MOTS_DE_PASSE_REFUSES = frozenset({
-    "motdepasse", "motdepasse1", "motdepasse123", "password12", "password123",
-    "azertyuiop", "qwertyuiop", "1234567890", "0123456789", "0987654321",
-    "videotheque", "administrateur", "admin12345", "bonjour123", "iloveyou123",
+CHIFFRES = frozenset(string.digits)
+SYMBOLES = string.punctuation + " "
+# Mots de passe trop courants, comparés à la racine du mot de passe (voir
+# _racine) : « Motdepasse123! » est refusé comme « motdepasse ».
+MOTS_DE_PASSE_COURANTS = frozenset({
+    "motdepasse", "password", "passw0rd", "p@ssw0rd", "azerty", "azertyuiop",
+    "qwerty", "qwertyuiop", "admin", "administrateur", "bonjour", "soleil",
+    "iloveyou", "welcome", "videotheque",
+    "123456789", "1234567890", "0123456789", "987654321", "0987654321",
 })
 # Ces deux routes servent justement à obtenir un jeton : un ancien jeton
 # envoyé avec la requête y est ignoré.
@@ -112,17 +118,40 @@ def admin_requis(vue):
 
 # --- mots de passe ------------------------------------------------------
 
+def _racine(mot_de_passe):
+    """Le mot de passe en minuscules, sans les chiffres ni les symboles ajoutés
+    au début ou à la fin pour satisfaire la règle : « Motdepasse123! » donne
+    « motdepasse ». Sans lettre, les chiffres restent : « 1234567890! » donne
+    « 1234567890 »."""
+    bas = mot_de_passe.lower()
+    return bas.strip(string.digits + SYMBOLES) or bas.strip(SYMBOLES)
+
+
 def controler_mot_de_passe(mot_de_passe, email="", nom=""):
-    """Renvoie un message si le mot de passe est refusé, None s'il est accepté."""
+    """Renvoie un message si le mot de passe est refusé, None s'il est accepté.
+
+    Règle : de 10 à 128 caractères, dont au moins un chiffre et un caractère
+    spécial (ni lettre ni chiffre : ponctuation, symbole ou espace). Un mot de
+    passe courant, ou qui reprend l'adresse e-mail ou le nom, reste refusé,
+    même complété de chiffres ou de symboles.
+    """
     if not isinstance(mot_de_passe, str) or len(mot_de_passe) < MOT_DE_PASSE_MIN:
         return f"{MOT_DE_PASSE_MIN} caractères au minimum."
     if len(mot_de_passe) > MOT_DE_PASSE_MAX:
         return f"{MOT_DE_PASSE_MAX} caractères au plus."
     if "\x00" in mot_de_passe:
         return "Contient des caractères non autorisés."
-    bas = mot_de_passe.lower()
-    if (bas in MOTS_DE_PASSE_REFUSES or len(set(bas)) < 5
-            or bas in (email.lower(), nom.lower())):
+    manque = []
+    if CHIFFRES.isdisjoint(mot_de_passe):
+        manque.append("un chiffre")
+    if mot_de_passe.isalnum():          # uniquement des lettres et des chiffres
+        manque.append("un caractère spécial (ni lettre ni chiffre, par exemple ! ? @ # - _)")
+    if manque:
+        return f"Doit contenir au moins {' et '.join(manque)}."
+    bas, racine, email = mot_de_passe.lower(), _racine(mot_de_passe), email.lower()
+    personnel = {email, email.partition("@")[0], nom.lower()} - {""}
+    if (racine in MOTS_DE_PASSE_COURANTS or len(set(bas)) < 5
+            or bas in personnel or racine in personnel):
         return "Mot de passe trop simple ou trop courant."
     return None
 
