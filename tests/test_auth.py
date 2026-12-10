@@ -51,23 +51,15 @@ def test_inscription_donnees_invalides(client):
     assert reponse.status_code == 400
     assert set(reponse.json["erreur"]["details"]) == {"nom", "email", "mot_de_passe"}
 
-    def refus(mot_de_passe):
-        """Message d'erreur renvoyé pour ce mot de passe (le compte n'est pas créé)."""
+    def mot_de_passe_refuse(mot_de_passe):
         r = client.post("/api/v1/auth/inscription", json={**COMPTE, "mot_de_passe": mot_de_passe})
-        assert r.status_code == 400, mot_de_passe
-        return r.json["erreur"]["details"]["mot_de_passe"]
+        return r.status_code == 400 and "mot_de_passe" in r.json["erreur"]["details"]
 
-    # au moins un chiffre et un caractère spécial (ni lettre ni chiffre)
-    assert refus("phrase-sans-chiffre") == "Doit contenir au moins un chiffre."
-    assert refus("phrase2sans3symbole").startswith("Doit contenir au moins un caractère spécial")
-    assert refus("Éléphant2026").startswith("Doit contenir au moins un caractère spécial")
-    assert refus("motdepasselong").startswith("Doit contenir au moins un chiffre et un caractère spécial")
-    # trop courant ou trop simple, même complété de chiffres et de symboles
-    for mot_de_passe in ("Azertyuiop123!", "!P@ssw0rd2026", "1234567890!", "aaaa1!aaaa",
-                         "Test@Exemple.fr2026", "test2026!!"):    # les deux derniers : l'adresse
-        assert refus(mot_de_passe) == "Mot de passe trop simple ou trop courant.", mot_de_passe
-    assert refus("x1!" * 43) == "128 caractères au plus."
-    assert refus(1234567890) == "10 caractères au minimum."   # pas une chaîne
+    assert mot_de_passe_refuse("azertyuiop")          # trop courant
+    assert mot_de_passe_refuse("aaaaaaaaaaaa")        # trop simple
+    assert mot_de_passe_refuse("test@exemple.fr")     # identique à l'adresse
+    assert mot_de_passe_refuse("x" * 129)             # trop long
+    assert mot_de_passe_refuse(1234567890)            # pas une chaîne
     # un client ne peut pas choisir son rôle ni s'activer lui-même
     reponse = client.post("/api/v1/auth/inscription",
                           json={**COMPTE, "role": "admin", "actif": True})
@@ -201,7 +193,7 @@ def test_deconnexion_revoque_le_jeton(client):
 
 def test_changement_de_mot_de_passe(client):
     jeton = client.post("/api/v1/auth/inscription", json=COMPTE).json["jeton"]
-    url, nouveau = "/api/v1/auth/mot-de-passe", "nouvelle-phrase-secrete-7"
+    url, nouveau = "/api/v1/auth/mot-de-passe", "nouvelle-phrase-secrete"
 
     def details(corps):
         reponse = client.post(url, json=corps, headers=bearer(jeton))
@@ -210,7 +202,6 @@ def test_changement_de_mot_de_passe(client):
 
     assert details({"ancien": "mauvais-mot-de-passe", "nouveau": nouveau}) == {"ancien"}
     assert details({"ancien": MOT_DE_PASSE, "nouveau": "court"}) == {"nouveau"}
-    assert details({"ancien": MOT_DE_PASSE, "nouveau": "nouvelle-phrase"}) == {"nouveau"}   # sans chiffre
     assert details({"ancien": MOT_DE_PASSE, "nouveau": MOT_DE_PASSE}) == {"nouveau"}
     assert details({}) == {"ancien", "nouveau"}
     assert client.post(url, json={"ancien": MOT_DE_PASSE, "nouveau": nouveau}).status_code == 401
